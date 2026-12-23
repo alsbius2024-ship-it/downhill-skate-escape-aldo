@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DOWNHILL: SKATE ESCAPE</title>
+<meta name="claude:search" content="A playable 3D downhill skateboarding game with four courses: steep city streets with traffic, pedestrians, a tunnel and a skyline, a jungle valley road with waterfalls, a cave behind a water curtain, a suspension bridge and temple ruins, a coastal cliff road above the ocean, with an arch bridge, a rock gallery, a lighthouse and a village at the finish, and an alpine road with six hairpins, a gorge bridge and a collapsed road. Tuck, powerslide, jump and land tricks past rocks and traffic. Realistic low-sun look, with time trial, score attack, survival and free ride modes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>/*CSS*/</style></head>
+<body>
+<canvas id="gl" aria-label="Game view"></canvas><div id="blur"></div>
+<section id="load"><h1>DOWNHILL:<br>SKATE ESCAPE</h1><p id="loadt">Starting</p><i><b id="loadb"></b></i></section>
+
+<div id="hud" hidden>
+  <div class="tl"><span id="hTrack"></span><b id="hTime">0:00.00</b><small id="hBest"></small></div>
+  <div class="tc"><div id="hProg"><i></i><em></em></div><span id="hDist"></span></div>
+  <div class="tr"><span id="hScoreL">Score</span><b id="hScore">0</b><small id="hMult"></small></div>
+  <div class="br"><b id="hSpeed">0</b><span>km/h</span><div id="hBar"><i></i></div><div id="hBal"><i></i></div></div>
+  <div id="pop" aria-live="polite"></div><div id="count"></div><div id="hint"></div>
+  <button id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+</div>
+<div id="touch" hidden><div id="tSteer"><i></i></div><div id="tBtn"><button data-k="slide">Slide</button><button data-k="jump">Jump</button><button data-k="brake">Brake</button><button data-k="trick">Trick</button><button data-k="up">Tuck</button></div></div>
+
+<main id="menu" class="scr" hidden><h1>DOWNHILL:<br>SKATE ESCAPE</h1><nav><button data-go="track" class="big">Ride</button><button data-go="garage">Rider and board</button><button data-go="help">Controls</button><button data-go="settings">Settings</button></nav></main>
+<section id="track" class="scr slab" hidden><h2>Choose your run</h2><div id="tracks"></div><h3>Mode</h3><div id="modes" class="opts"></div><footer><button data-go="menu">Back</button><button id="bStart" class="pri">Start run</button></footer></section>
+<section id="garage" class="scr slab" hidden><h2>Rider and board</h2><h3>Rider</h3><div id="riders" class="opts"></div><h3>Deck</h3><div id="decks" class="opts sw"></div><h3>Wheels</h3><div id="wheels" class="opts"></div><footer><button data-go="menu" class="pri">Done</button></footer></section>
+<section id="help" class="scr slab" hidden><h2>Controls</h2><dl id="keys"></dl><footer><button data-go="back" class="pri">Done</button></footer></section>
+<section id="settings" class="scr slab" hidden><h2>Settings</h2><h3>Graphics</h3><div id="quals" class="opts"></div><label class="ck"><input type="checkbox" id="sAuto"><span>Adjust resolution to hold 60 fps</span></label><label class="ck"><input type="checkbox" id="sMb"><span>Motion blur</span></label><label class="ck"><input type="checkbox" id="sSlow"><span>Slow motion on big jumps</span></label><label class="ck"><input type="checkbox" id="sShake"><span>Camera shake</span></label><label class="ck"><input type="checkbox" id="sFps"><span>Show frame rate</span></label><h3>Sound</h3><label class="rg"><span>Effects</span><input type="range" id="vSfx" min="0" max="1" step=".05"></label><label class="rg"><span>Music</span><input type="range" id="vMus" min="0" max="1" step=".05"></label><footer><button data-go="back" class="pri">Done</button></footer></section>
+<section id="pause" class="scr slab" hidden><h2>Paused</h2><nav><button id="bResume" class="big">Resume</button><button class="bRestart">Restart run</button><button data-go="help">Controls</button><button data-go="settings">Settings</button><button class="bQuit">Quit to menu</button></nav></section>
+<section id="done" class="scr slab" hidden><h2 id="dT"></h2><div id="dBig"></div><dl id="dList"></dl><footer><button class="bQuit">Menu</button><button class="bRestart pri">Ride again</button></footer></section>
+<div id="fps" hidden></div>
+<script>/*JS*/</script>
+</body></html>
