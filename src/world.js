@@ -15,7 +15,7 @@ const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.widt
 export class World {
   constructor(scene, track, T, renderer) {
     this.scene = scene; this.track = track; this.T = T; this.renderer = renderer;
-    this.U = { uTime: { value: 0 }, uCam: { value: V() } }; this.G = groundUniforms(T); this.colliders = new Map(); this.grass = []; this.density = 1;
+    this.U = { uTime: { value: 0 }, uCam: { value: V() }, uLod: { value: new THREE.Vector2(50, 64) } }; this.G = groundUniforms(T); this.colliders = new Map(); this.grass = []; this.density = 1;
   }
   forest(x, z) { const t = this.track, d = t.roadDist(x, z); if (t.def.urban) { const b = t.features.bridge, m = this.bm ||= t.at((b.a + b.b) / 2), al = Math.abs((x - m.x) * Math.sin(m.h) + (z - m.z) * Math.cos(m.h)), la = Math.abs((x - m.x) * Math.cos(m.h) - (z - m.z) * Math.sin(m.h)); return al < 11 ? .3 : (1 - smooth(62, 72, al)) * (1 - smooth(170, 200, la)) * smooth(10, 16, d) * (.35 + .4 * smooth(-.3, .3, noise2(x * .03, z * .03))); } let f = smooth(-.22, .16, noise2(x * .0085, z * .0085) + .35 * noise2(x * .03, z * .03) + TH.forest); if (t.sea !== null) { if (t.height(x, z) < t.sea + 7) return 0; const sd = t.sideAt(x, z); f *= sd > -4 ? .3 * smooth(26, 70, sd) + .03 : 1; for (const p of t.pads) if ((p.x - x) ** 2 + (p.z - z) ** 2 < 170) return 0; } if (t.river) { if (!this.dry(x, z)) return 0; if (Math.abs(x - t.river.x(z)) < 70 && x < t.river.x(z)) f *= smooth(-.25, .2, noise2(x * .02 + 5, z * .013)); } return f * smooth(5, 15, d); }
   // Clear of river, falls, gorge, temple and cave.
@@ -68,8 +68,10 @@ export class World {
       for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) vert(x0 + i * st, z0 + j * st, 0);
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
       const sk = (f) => { const b = P.length / 3; for (let i = 0; i <= n; i++) { const [x, z] = f(i * st); vert(x, z, 0); vert(x, z, 6); } for (let i = 0; i < n; i++) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a, a + 2, a + 1, a + 2, a + 3, a + 1); } }; sk(v => [x0 + v, z0]); sk(v => [x0 + v, z0 + S]); sk(v => [x0, z0 + v]); sk(v => [x0 + S, z0 + v]);
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I);
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = dm < 160; m.matrixAutoUpdate = false; this.scene.add(m);
+      const full = I.length; // the same tile again at half resolution, for the distance on lighter settings
+      for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) { const a = j * (n + 1) + i, b = a + 2 * (n + 1); I.push(a, b, a + 2, a + 2, b, b + 2); } for (let k = n * n * 6; k < full; k++) I.push(I[k]);
+      const g = new THREE.BufferGeometry(); g.setDrawRange(0, full); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I);
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = dm < 160; m.matrixAutoUpdate = false; this.scene.add(m); (this.tiles ||= []).push({ m, x0, z0, S, full, low: I.length - full, cast: dm < 160 });
     }
   }
   // One strip builder for the road, its verge, and the fine patch around the collapse.
@@ -156,7 +158,7 @@ export class World {
     const vtx = sh => s => { Object.assign(s.uniforms, this.U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; uniform vec3 uCam; varying float vFd,vBx,vBy; vec3 bbR;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv=vec2((uv.x+aKind)/${n}.,uv.y);`)
       .replace('#include <begin_vertex>', `vec3 ctr=instanceMatrix[3].xyz; ${sh ? `bbR=vec3(${right.x},0.,${right.z});` : `bbR=normalize(vec3(uCam.z-ctr.z,0.,ctr.x-uCam.x)+1e-4);`} vec3 transformed=vec3(bbR.x*position.x*instanceMatrix[0][0],position.y*instanceMatrix[1][1],bbR.z*position.x*instanceMatrix[0][0])/vec3(instanceMatrix[0][0],instanceMatrix[1][1],instanceMatrix[2][2]); vFd=distance(ctr.xz,uCam.xz); vBx=position.x; vBy=position.y;`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd,vBx,vBy;').replace('#include <map_fragment>', `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(50.,64.,vFd)<=d) discard; }\n#include <map_fragment>\n diffuseColor.a*=1.+clamp(vFd/260.,0.,1.6);${sh ? '' : 'diffuseColor.rgb*=mix(.55,1.,vBy);'}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd,vBx,vBy; uniform vec2 uLod;').replace('#include <map_fragment>', `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(uLod.x,uLod.y,vFd)<=d) discard; }\n#include <map_fragment>\n diffuseColor.a*=1.+clamp(vFd/260.,0.,1.6);${sh ? '' : 'diffuseColor.rgb*=mix(.55,1.,vBy);'}`);
       if (!sh) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '{ vec3 f=normalize(vec3(cameraPosition.x,0.,cameraPosition.z)-vec3((inverse(viewMatrix)*vec4(-vViewPosition,1.)).x,0.,(inverse(viewMatrix)*vec4(-vViewPosition,1.)).z)); vec3 r=vec3(f.z,0.,-f.x); normal=normalize((viewMatrix*vec4(normalize(f*sqrt(max(0.,1.-vBx*vBx*.8))*.8+r*vBx*.95+vec3(0.,.42,0.)),0.)).xyz); }').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + transGLSL(TH.sea != null || TH.soft ? .16 : .45)); };
     this.bbM = new THREE.MeshStandardMaterial({ map: this.bbT, alphaTest: .4, roughness: .85, envMapIntensity: .7, side: THREE.DoubleSide }); this.bbM.onBeforeCompile = vtx(0); this.bbD = new THREE.MeshDepthMaterial({ map: this.bbT, alphaTest: .4, side: THREE.DoubleSide }); this.bbD.onBeforeCompile = vtx(1);
   }
@@ -172,7 +174,7 @@ export class World {
     this.treeCount = total; this.lastLod = V(1e9, 0, 0);
   }
   updateTrees(cam, dir) {
-    const a = Math.atan2(dir.x, dir.z); if (this.lastLod.distanceToSquared(cam) < 12 && Math.abs(Math.sin((a - this.lastA) / 2)) < .07) return; this.lastA = a; const fx = Math.sin(a), fz = Math.cos(a); this.lastLod.copy(cam); const R = 65, NC = this.NC, n = this.kinds.map(() => 0);
+    const a = Math.atan2(dir.x, dir.z); if (this.lastLod.distanceToSquared(cam) < 12 && Math.abs(Math.sin((a - this.lastA) / 2)) < .07) return; this.lastA = a; const fx = Math.sin(a), fz = Math.cos(a); this.lastLod.copy(cam); const R = this.U.uLod.value.y + 1, NC = this.NC, n = this.kinds.map(() => 0);
     for (let j = Math.floor((cam.z - R) / NC); j <= Math.floor((cam.z + R) / NC); j++) for (let i = Math.floor((cam.x - R) / NC); i <= Math.floor((cam.x + R) / NC); i++) for (const o of this.near.get(i + ',' + j) || []) { if ((o.x - cam.x) ** 2 + (o.z - cam.z) ** 2 > R * R || n[o.k] >= 420 || (o.x - cam.x) * fx + (o.z - cam.z) * fz < -11) continue; const h = this.hi[o.k], q = n[o.k]++; DUM.position.set(o.x, o.y, o.z); DUM.rotation.set(0, o.a, 0); DUM.scale.setScalar(o.s); DUM.updateMatrix(); h.a.setMatrixAt(q, DUM.matrix); h.b.setMatrixAt(q, DUM.matrix); h.a.instanceColor.setXYZ(q, ...o.col); }
     this.hi.forEach((h, i) => { h.a.count = h.b.count = n[i]; h.a.instanceMatrix.needsUpdate = h.b.instanceMatrix.needsUpdate = h.a.instanceColor.needsUpdate = true; });
   }
@@ -260,15 +262,16 @@ export class World {
   }
 
   // Low preset: distant trees, bushes and stones stop casting shadows.
-  setLite(v) { this.lite = v; for (const b of this.bbs) b.castShadow = !v; }
+  setLite(q) { const v = this.lite = !!q.lite; this.near3 = q.lod || 64; this.far3 = q.view || 1; this.tile = q.tile || 1e9; this.U.uLod.value.set(this.near3 * .78, this.near3); this.lastLod.set(1e9, 0, 0); this.fr = 0; for (const b of this.bbs) b.castShadow = !v; for (const t of this.tiles) t.m.castShadow = t.cast && !v; }
+  tileLod(cam) { for (const t of this.tiles) { const dx = Math.max(t.x0 - cam.x, 0, cam.x - t.x0 - t.S), dz = Math.max(t.z0 - cam.z, 0, cam.z - t.z0 - t.S); if (Math.hypot(dx, dz) > this.tile) t.m.geometry.setDrawRange(t.full, t.low); else t.m.geometry.setDrawRange(0, t.full); } }
   // Small built things drop out once they are only a few pixels tall.
-  collectFar() { const skip = new Set([...this.bbs, ...this.bushes, ...this.rockMs, ...this.grass.map(g => g.o), ...this.hi.flatMap(h => [h.a, h.b]), this.skyMesh]), out = [], bx = new THREE.Box3(); for (const m of this.owned) { if (skip.has(m) || m.isLight || m.material === this.terMat || m === this.seaM || m.frustumCulled === false) continue; bx.setFromObject(m); const c = bx.getCenter(V()), r = bx.getSize(V()).length() / 2; out.push({ m, c, d: m.userData.d ? r + m.userData.d : r + (m.material === this.roadMat ? 900 : m.material === this.conc ? 900 : m.isGroup && r < 2.5 ? 170 : 330) }); } return out; }
+  collectFar() { const skip = new Set([...this.bbs, ...this.bushes, ...this.rockMs, ...this.grass.map(g => g.o), ...this.hi.flatMap(h => [h.a, h.b]), this.skyMesh]), out = [], bx = new THREE.Box3(); for (const m of this.owned) { if (skip.has(m) || m.isLight || m.material === this.terMat || m === this.seaM || m.frustumCulled === false) continue; bx.setFromObject(m); const c = bx.getCenter(V()), r = bx.getSize(V()).length() / 2; out.push({ m, c, r, big: !!m.userData.d || m.material === this.roadMat || m.material === this.conc, d: m.userData.d ? r + m.userData.d : r + (m.material === this.roadMat ? 900 : m.material === this.conc ? 900 : m.isGroup && r < 2.5 ? 170 : 330) }); } return out; }
   update(dt, cam, dir) {
     if (this.seaM) Coast.update(this, dt, cam); if (this.fallAt) Jungle.update(this, cam);
     this.U.uTime.value += dt; this.U.uCam.value.copy(cam); this.updateTrees(cam, dir);
     for (const g of this.grass) { const d = g.c.distanceTo(cam); g.o.visible = d < 128; g.o.geometry.instanceCount = Math.floor(g.n * this.density * (d < 45 ? 1 : d < 80 ? .6 : .32)); }
-    for (const b of this.bushes) { const d = b.boundingSphere.center.distanceTo(cam); b.visible = d < 210; b.castShadow = d < 85 && !this.lite; }
-    if ((this.fr = (this.fr | 0) + 1) % 12 === 1) for (const o of this.far ||= this.collectFar()) o.m.visible = o.c.distanceTo(cam) < o.d;
-    for (const b of this.rockMs) { const d = b.boundingSphere.center.distanceTo(cam) - b.boundingSphere.radius; b.visible = d < 150; b.castShadow = d < 45 && !this.lite; }
+    for (const b of this.bushes) { const d = b.boundingSphere.center.distanceTo(cam); b.visible = d < 210 * this.far3; b.castShadow = d < 85 && !this.lite; }
+    if ((this.fr = (this.fr | 0) + 1) % 12 === 1 && (this.tileLod(cam), true)) for (const o of this.far ||= this.collectFar()) o.m.visible = o.c.distanceTo(cam) < (o.big ? o.d : o.r + (o.d - o.r) * this.far3);
+    for (const b of this.rockMs) { const d = b.boundingSphere.center.distanceTo(cam) - b.boundingSphere.radius; b.visible = d < 150 * this.far3; b.castShadow = d < 45 && !this.lite; }
   }
 }

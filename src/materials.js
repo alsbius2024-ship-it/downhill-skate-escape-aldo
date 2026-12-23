@@ -162,8 +162,8 @@ export function foliage(m, U, { wind = 1, trans = .5, fade = null, depth = false
         c=instanceMatrix[3].xyz;
       #endif
       float h=position.y, ph=c.x*.3+c.z*.23; float sw=sin(uTime*1.1+ph)+.5*sin(uTime*2.3+ph*2.1); transformed.x+=sw*h*h*.00055*${wind.toFixed(2)}; transformed.xyz+=sin(uTime*vec3(3.1,2.7,3.7)+position.zxy*3.+ph)*.022*${wind.toFixed(2)}*length(position.xz); ${fade ? `vFd=distance(c.xz,uCam.xz);` : ''} }`);
-    const di = fade ? `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(${(fade[1]).toFixed(1)},${(fade[0]).toFixed(1)},vFd)<d) discard; }` : '';
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${fadeV}`).replace('#include <map_fragment>', di + '\n#include <map_fragment>');
+    const di = fade ? `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(1.-smoothstep(uLod.x,uLod.y,vFd)<d) discard; }` : '';
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${fade ? 'uniform vec2 uLod;' : ''}${fadeV}`).replace('#include <map_fragment>', di + '\n#include <map_fragment>');
     if (!depth) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${transGLSL(trans)}`); };
   m.customProgramCacheKey = () => 'fol' + wind + trans + (fade || '') + depth; return m;
 }

@@ -37,6 +37,7 @@ body.t .br{bottom:calc(22px + var(--sb))}
 @media(orientation:portrait){body.t .br{right:auto;left:calc(20px + var(--sl));bottom:calc(112px + var(--sb));text-align:left}#tBtn{bottom:calc(18px + var(--sb));grid-template-columns:repeat(2,74px)}#tBtn button{height:58px}#tBtn [data-k=up]{height:46px;min-height:44px}#tSteer i{width:140px}}
 @media(max-height:470px){#tBtn{bottom:calc(12px + var(--sb));right:calc(200px + var(--sr));grid-template-columns:repeat(3,66px);gap:8px}#tBtn button{height:54px}#tBtn [data-k=up]{grid-column:auto}#bPause{top:calc(92px + var(--st))}nav button{font-size:22px;padding-block:5px;min-height:38px}#menu h1{font-size:48px}nav .big{font-size:36px}}
 @media(prefers-reduced-motion:reduce){#pop p{animation:none}nav button{transition:none}}
+@media(orientation:landscape){body.t .br{right:auto;bottom:auto;left:calc(28px + var(--sl));top:calc(112px + var(--st));text-align:left;transform:scale(.72);transform-origin:0 0}body.t #tBtn{right:calc(20px + var(--sr));left:auto;transform:none}}
 </style></head>
 <body>
 <canvas id="gl" aria-label="Game view"></canvas><div id="blur"></div>
@@ -56,7 +57,7 @@ body.t .br{bottom:calc(22px + var(--sb))}
 <section id="track" class="scr slab" hidden><h2>Choose your run</h2><div id="tracks"></div><h3>Mode</h3><div id="modes" class="opts"></div><footer><button data-go="menu">Back</button><button id="bStart" class="pri">Start run</button></footer></section>
 <section id="garage" class="scr slab" hidden><h2>Rider and board</h2><h3>Rider</h3><div id="riders" class="opts"></div><h3>Deck</h3><div id="decks" class="opts sw"></div><h3>Wheels</h3><div id="wheels" class="opts"></div><footer><button data-go="menu" class="pri">Done</button></footer></section>
 <section id="help" class="scr slab" hidden><h2>Controls</h2><dl id="keys"></dl><footer><button data-go="back" class="pri">Done</button></footer></section>
-<section id="settings" class="scr slab" hidden><h2>Settings</h2><h3>Graphics</h3><div id="quals" class="opts"></div><label class="ck"><input type="checkbox" id="sAuto"><span>Adjust resolution to hold 60 fps</span></label><label class="ck"><input type="checkbox" id="sMb"><span>Motion blur</span></label><label class="ck"><input type="checkbox" id="sSlow"><span>Slow motion on big jumps</span></label><label class="ck"><input type="checkbox" id="sShake"><span>Camera shake</span></label><label class="ck"><input type="checkbox" id="sFps"><span>Show frame rate</span></label><h3>Sound</h3><label class="rg"><span>Effects</span><input type="range" id="vSfx" min="0" max="1" step=".05"></label><label class="rg"><span>Music</span><input type="range" id="vMus" min="0" max="1" step=".05"></label><footer><button data-go="back" class="pri">Done</button></footer></section>
+<section id="settings" class="scr slab" hidden><h2>Settings</h2><h3>Graphics</h3><div id="quals" class="opts"></div><label class="ck"><input type="checkbox" id="sAuto"><span>Lower graphics automatically to stay smooth</span></label><label class="ck"><input type="checkbox" id="sMb"><span>Motion blur</span></label><label class="ck"><input type="checkbox" id="sSlow"><span>Slow motion on big jumps</span></label><label class="ck"><input type="checkbox" id="sShake"><span>Camera shake</span></label><label class="ck"><input type="checkbox" id="sFps"><span>Show frame rate</span></label><h3>Sound</h3><label class="rg"><span>Effects</span><input type="range" id="vSfx" min="0" max="1" step=".05"></label><label class="rg"><span>Music</span><input type="range" id="vMus" min="0" max="1" step=".05"></label><footer><button data-go="back" class="pri">Done</button></footer></section>
 <section id="pause" class="scr slab" hidden><h2>Paused</h2><nav><button id="bResume" class="big">Resume</button><button class="bRestart">Restart run</button><button data-go="help">Controls</button><button data-go="settings">Settings</button><button class="bQuit">Quit to menu</button></nav></section>
 <section id="done" class="scr slab" hidden><h2 id="dT"></h2><div id="dBig"></div><dl id="dList"></dl><footer><button class="bQuit">Menu</button><button class="bRestart pri">Ride again</button></footer></section>
 <div id="fps" hidden></div>
@@ -45142,9 +45143,9 @@ uniform float uTime; uniform vec3 uCam; ${fadeV}`).replace("#include <begin_vert
         c=instanceMatrix[3].xyz;
       #endif
       float h=position.y, ph=c.x*.3+c.z*.23; float sw=sin(uTime*1.1+ph)+.5*sin(uTime*2.3+ph*2.1); transformed.x+=sw*h*h*.00055*${wind.toFixed(2)}; transformed.xyz+=sin(uTime*vec3(3.1,2.7,3.7)+position.zxy*3.+ph)*.022*${wind.toFixed(2)}*length(position.xz); ${fade ? `vFd=distance(c.xz,uCam.xz);` : ""} }`);
-      const di = fade ? `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(${fade[1].toFixed(1)},${fade[0].toFixed(1)},vFd)<d) discard; }` : "";
+      const di = fade ? `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(1.-smoothstep(uLod.x,uLod.y,vFd)<d) discard; }` : "";
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-${fadeV}`).replace("#include <map_fragment>", di + "\n#include <map_fragment>");
+${fade ? "uniform vec2 uLod;" : ""}${fadeV}`).replace("#include <map_fragment>", di + "\n#include <map_fragment>");
       if (!depth) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 ${transGLSL(trans)}`);
     };
@@ -48078,7 +48079,7 @@ varying vec2 vU; varying float vA,vR; uniform sampler2D tN; uniform float uTime;
       this.track = track2;
       this.T = T2;
       this.renderer = renderer;
-      this.U = { uTime: { value: 0 }, uCam: { value: V4() } };
+      this.U = { uTime: { value: 0 }, uCam: { value: V4() }, uLod: { value: new Vector2(50, 64) } };
       this.G = groundUniforms(T2);
       this.colliders = /* @__PURE__ */ new Map();
       this.grass = [];
@@ -48276,7 +48277,14 @@ varying vec2 vU; varying float vA,vR; uniform sampler2D tN; uniform float uTime;
         sk((v2) => [x0 + v2, z0 + S]);
         sk((v2) => [x0, z0 + v2]);
         sk((v2) => [x0 + S, z0 + v2]);
+        const full = I.length;
+        for (let j = 0; j < n; j += 2) for (let i = 0; i < n; i += 2) {
+          const a = j * (n + 1) + i, b = a + 2 * (n + 1);
+          I.push(a, b, a + 2, a + 2, b, b + 2);
+        }
+        for (let k = n * n * 6; k < full; k++) I.push(I[k]);
         const g = new BufferGeometry();
+        g.setDrawRange(0, full);
         g.setAttribute("position", new Float32BufferAttribute(P2, 3));
         g.setAttribute("normal", new Float32BufferAttribute(N, 3));
         g.setAttribute("aInfo", new Float32BufferAttribute(A, 2));
@@ -48286,6 +48294,7 @@ varying vec2 vU; varying float vA,vR; uniform sampler2D tN; uniform float uTime;
         m.castShadow = dm < 160;
         m.matrixAutoUpdate = false;
         this.scene.add(m);
+        (this.tiles ||= []).push({ m, x0, z0, S, full, low: I.length - full, cast: dm < 160 });
       }
     }
     // One strip builder for the road, its verge, and the fine patch around the collapse.
@@ -48617,7 +48626,7 @@ vS=clamp(length(position.xz)/(${k.W.toFixed(2)}*pow(max(.03,1.-position.y/${k.H.
         Object.assign(s.uniforms, this.U);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aKind; uniform vec3 uCam; varying float vFd,vBx,vBy; vec3 bbR;").replace("#include <uv_vertex>", `#include <uv_vertex>
 vMapUv=vec2((uv.x+aKind)/${n}.,uv.y);`).replace("#include <begin_vertex>", `vec3 ctr=instanceMatrix[3].xyz; ${sh ? `bbR=vec3(${right.x},0.,${right.z});` : `bbR=normalize(vec3(uCam.z-ctr.z,0.,ctr.x-uCam.x)+1e-4);`} vec3 transformed=vec3(bbR.x*position.x*instanceMatrix[0][0],position.y*instanceMatrix[1][1],bbR.z*position.x*instanceMatrix[0][0])/vec3(instanceMatrix[0][0],instanceMatrix[1][1],instanceMatrix[2][2]); vFd=distance(ctr.xz,uCam.xz); vBx=position.x; vBy=position.y;`).replace("#include <beginnormal_vertex>", "vec3 objectNormal=vec3(0.,1.,0.);");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFd,vBx,vBy;").replace("#include <map_fragment>", `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(50.,64.,vFd)<=d) discard; }
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFd,vBx,vBy; uniform vec2 uLod;").replace("#include <map_fragment>", `{ float d=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); if(smoothstep(uLod.x,uLod.y,vFd)<=d) discard; }
 #include <map_fragment>
  diffuseColor.a*=1.+clamp(vFd/260.,0.,1.6);${sh ? "" : "diffuseColor.rgb*=mix(.55,1.,vBy);"}`);
         if (!sh) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "{ vec3 f=normalize(vec3(cameraPosition.x,0.,cameraPosition.z)-vec3((inverse(viewMatrix)*vec4(-vViewPosition,1.)).x,0.,(inverse(viewMatrix)*vec4(-vViewPosition,1.)).z)); vec3 r=vec3(f.z,0.,-f.x); normal=normalize((viewMatrix*vec4(normalize(f*sqrt(max(0.,1.-vBx*vBx*.8))*.8+r*vBx*.95+vec3(0.,.42,0.)),0.)).xyz); }").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + transGLSL(TH.sea != null || TH.soft ? 0.16 : 0.45));
@@ -48717,7 +48726,7 @@ vMapUv=vec2((uv.x+aKind)/${n}.,uv.y);`).replace("#include <begin_vertex>", `vec3
       this.lastA = a;
       const fx2 = Math.sin(a), fz = Math.cos(a);
       this.lastLod.copy(cam2);
-      const R2 = 65, NC = this.NC, n = this.kinds.map(() => 0);
+      const R2 = this.U.uLod.value.y + 1, NC = this.NC, n = this.kinds.map(() => 0);
       for (let j = Math.floor((cam2.z - R2) / NC); j <= Math.floor((cam2.z + R2) / NC); j++) for (let i = Math.floor((cam2.x - R2) / NC); i <= Math.floor((cam2.x + R2) / NC); i++) for (const o of this.near.get(i + "," + j) || []) {
         if ((o.x - cam2.x) ** 2 + (o.z - cam2.z) ** 2 > R2 * R2 || n[o.k] >= 420 || (o.x - cam2.x) * fx2 + (o.z - cam2.z) * fz < -11) continue;
         const h = this.hi[o.k], q = n[o.k]++;
@@ -49377,9 +49386,23 @@ vP=position; vN2=normal; vWn=normal; vSd=0.;
       }
     }
     // Low preset: distant trees, bushes and stones stop casting shadows.
-    setLite(v2) {
-      this.lite = v2;
+    setLite(q) {
+      const v2 = this.lite = !!q.lite;
+      this.near3 = q.lod || 64;
+      this.far3 = q.view || 1;
+      this.tile = q.tile || 1e9;
+      this.U.uLod.value.set(this.near3 * 0.78, this.near3);
+      this.lastLod.set(1e9, 0, 0);
+      this.fr = 0;
       for (const b of this.bbs) b.castShadow = !v2;
+      for (const t of this.tiles) t.m.castShadow = t.cast && !v2;
+    }
+    tileLod(cam2) {
+      for (const t of this.tiles) {
+        const dx = Math.max(t.x0 - cam2.x, 0, cam2.x - t.x0 - t.S), dz = Math.max(t.z0 - cam2.z, 0, cam2.z - t.z0 - t.S);
+        if (Math.hypot(dx, dz) > this.tile) t.m.geometry.setDrawRange(t.full, t.low);
+        else t.m.geometry.setDrawRange(0, t.full);
+      }
     }
     // Small built things drop out once they are only a few pixels tall.
     collectFar() {
@@ -49388,7 +49411,7 @@ vP=position; vN2=normal; vWn=normal; vSd=0.;
         if (skip.has(m) || m.isLight || m.material === this.terMat || m === this.seaM || m.frustumCulled === false) continue;
         bx.setFromObject(m);
         const c = bx.getCenter(V4()), r = bx.getSize(V4()).length() / 2;
-        out.push({ m, c, d: m.userData.d ? r + m.userData.d : r + (m.material === this.roadMat ? 900 : m.material === this.conc ? 900 : m.isGroup && r < 2.5 ? 170 : 330) });
+        out.push({ m, c, r, big: !!m.userData.d || m.material === this.roadMat || m.material === this.conc, d: m.userData.d ? r + m.userData.d : r + (m.material === this.roadMat ? 900 : m.material === this.conc ? 900 : m.isGroup && r < 2.5 ? 170 : 330) });
       }
       return out;
     }
@@ -49405,13 +49428,13 @@ vP=position; vN2=normal; vWn=normal; vSd=0.;
       }
       for (const b of this.bushes) {
         const d = b.boundingSphere.center.distanceTo(cam2);
-        b.visible = d < 210;
+        b.visible = d < 210 * this.far3;
         b.castShadow = d < 85 && !this.lite;
       }
-      if ((this.fr = (this.fr | 0) + 1) % 12 === 1) for (const o of this.far ||= this.collectFar()) o.m.visible = o.c.distanceTo(cam2) < o.d;
+      if ((this.fr = (this.fr | 0) + 1) % 12 === 1 && (this.tileLod(cam2), true)) for (const o of this.far ||= this.collectFar()) o.m.visible = o.c.distanceTo(cam2) < (o.big ? o.d : o.r + (o.d - o.r) * this.far3);
       for (const b of this.rockMs) {
         const d = b.boundingSphere.center.distanceTo(cam2) - b.boundingSphere.radius;
-        b.visible = d < 150;
+        b.visible = d < 150 * this.far3;
         b.castShadow = d < 45 && !this.lite;
       }
     }
@@ -51749,8 +51772,9 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
   var TOUCH2 = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window && navigator.maxTouchPoints > 0;
   var STILL = matchMedia("(prefers-reduced-motion:reduce)").matches;
   var QUAL = {
-    low: { n: "Low", d: "Integrated graphics, phones", scale: 0.7, sh: 1024, far: 90, ao: 0, bloom: 1, shafts: 0, msaa: 0, grass: 0.3 },
-    medium: { n: "Medium", d: "Laptops", scale: 0.85, sh: 1536, far: 120, ao: 1, bloom: 1, shafts: 1, msaa: 2, grass: 0.55 },
+    fast: { n: "Fastest", d: "Phones, older laptops", scale: TOUCH2 ? 0.6 : 0.7, dpr: TOUCH2 ? 2 : 1, sh: 1024, far: 45, ao: 0, bloom: 0, shafts: 0, msaa: 0, grass: 0.12, lite: 1, lod: 24, view: 0.45, tile: 60, nomb: 1 },
+    low: { n: "Low", d: "Integrated graphics", scale: 0.7, sh: 1024, far: 90, ao: 0, bloom: 1, shafts: 0, msaa: 0, grass: 0.3, lite: 1, lod: 40, view: 0.7, tile: 100 },
+    medium: { n: "Medium", d: "Laptops", scale: 0.85, sh: 1536, far: 120, ao: 1, bloom: 1, shafts: 1, msaa: 2, grass: 0.55, lod: 54, view: 0.85, tile: 180 },
     high: { n: "High", d: "Full HD on a gaming GPU", scale: 1, sh: 2048, far: 170, ao: 1, bloom: 1, shafts: 1, msaa: 4, grass: 1 },
     ultra: { n: "Ultra", d: "Native resolution, up to 4K", scale: 1, dpr: 2, sh: 4096, far: 220, ao: 1, bloom: 1, shafts: 1, msaa: 4, grass: 1 }
   };
@@ -51997,7 +52021,7 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
   }
   function quality() {
     const q = QUAL[cfg.q];
-    Object.assign(post.on, { ao: q.ao, bloom: q.bloom, shafts: q.shafts, msaa: q.msaa, mb: cfg.mb });
+    Object.assign(post.on, { ao: q.ao, bloom: q.bloom, shafts: q.shafts, msaa: q.msaa, mb: cfg.mb && !q.nomb });
     const s = world.sun.shadow;
     if (s.mapSize.x !== q.sh) {
       s.mapSize.set(q.sh, q.sh);
@@ -52006,7 +52030,7 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
     }
     s.camera.far = q.far;
     world.density = q.grass;
-    world.setLite(cfg.q === "low");
+    world.setLite(q);
     $("fps").hidden = !cfg.fps;
     resize();
   }
@@ -52450,6 +52474,8 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
   var last = 0;
   var ft = 16;
   var fc = 0;
+  var lastQ = 0;
+  var held = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     if (G3.hold || G3.loading) {
@@ -52459,11 +52485,23 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
     const d = clamp2((now - last) / 1e3, 1e-3, 0.1);
     last = now;
     ft = lerp2(ft, d * 1e3, 0.06);
-    if (++fc % 50 === 0) {
+    if (++fc % 50 === 0 || now - lastQ > 900) {
+      lastQ = now;
       if (cfg.fps) $("fps").textContent = `${Math.round(1e3 / ft)} fps, ${post.w} x ${post.h}`;
       if (cfg.auto && clock > 4) {
         const o = autoScale;
-        if (ft > 19) autoScale = Math.max(0.5, autoScale - 0.08);
+        if (TOUCH2 && ft > 32.3 && ft < 34.4) held++;
+        else held = 0;
+        if (held > 3) ;
+        else if (ft > 22 && (autoScale <= 0.62 || ft > 45) && cfg.q !== "fast") {
+          const ks = Object.keys(QUAL);
+          cfg.q = ks[ks.indexOf(cfg.q) - 1];
+          autoScale = 0.85;
+          ft = 18;
+          quality();
+          save();
+        } else if (ft > 26) autoScale = Math.max(0.6, autoScale - 0.16);
+        else if (ft > 19) autoScale = Math.max(0.6, autoScale - 0.08);
         else if (ft < 14.2) autoScale = Math.min(1, autoScale + 0.04);
         if (Math.abs(o - autoScale) > 1e-3) resize();
       }
@@ -52521,7 +52559,7 @@ ${NOISE_GLSL}`).replace("#include <map_fragment>", body);
     setAniso(Math.min(12, R.capabilities.getMaxAnisotropy()));
     if (!cfg.q) {
       const x = R.getContext().getExtension("WEBGL_debug_renderer_info"), g = x ? R.getContext().getParameter(x.UNMASKED_RENDERER_WEBGL) : "";
-      cfg.q = TOUCH2 || /SwiftShader|llvmpipe|Basic/i.test(g) ? "low" : /RTX|RX [5-9]\d{3}|Radeon Pro|M\d (Pro|Max|Ultra)|GTX 1[06-9]/i.test(g) ? "high" : "medium";
+      cfg.q = TOUCH2 || /SwiftShader|llvmpipe|Basic/i.test(g) ? "fast" : /Intel(?!.*Arc)|Radeon\(TM\) Graphics|Vega/i.test(g) ? "low" : /RTX|RX [5-9]\d{3}|Radeon Pro|M\d (Pro|Max|Ultra)|GTX 1[06-9]/i.test(g) ? "high" : "medium";
     }
     const def = DEFS[id], lite = new Track(def, true);
     setTheme(def.theme, lite.sea);
